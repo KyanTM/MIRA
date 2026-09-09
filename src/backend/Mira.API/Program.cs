@@ -204,11 +204,19 @@ else
 
 app.UseHttpsRedirection();
 
+// Only files from the published wwwroot directory are publicly served.
+app.UseDefaultFiles();
+app.UseStaticFiles();
 app.UseCors("Angular");
 
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+// Liveness does not query the database or use its free compute allowance.
+app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
+// Keep unknown API routes separate from Angular's client-side routing.
+app.MapFallback("/api/{**path}", () => Results.NotFound()).AllowAnonymous();
+app.MapFallbackToFile("index.html").AllowAnonymous();
 
 app.Run();
 
