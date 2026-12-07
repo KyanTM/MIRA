@@ -1,5 +1,7 @@
 namespace Mira.Infrastructure.Repositories;
 
+public enum DeadlinePeriod { All, Upcoming, Past }
+
 public interface IDashboardRepository
 {
     Task<DashboardSnapshot> GetDashboardAsync(
@@ -8,6 +10,7 @@ public interface IDashboardRepository
         int horizonDays,
         int recentItemCount,
         int attentionItemCount,
+        DeadlinePeriod period,
         CancellationToken cancellationToken = default);
 }
 

@@ -1,14 +1,6 @@
 :host {
   display: block;
 }
-h1 {
-  margin: 0;
-  font-size: 1.75rem;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
 h2 {
   margin: 0 0 1rem;
   font-size: 1.125rem;
@@ -23,10 +15,6 @@ p {
   align-items: end;
   gap: 1rem;
   margin-bottom: 1.5rem;
-}
-.record-header p {
-  margin: 0.5rem 0 0;
-  font-size: 0.875rem;
 }
 .back-link {
   display: inline-block;

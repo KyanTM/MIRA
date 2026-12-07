@@ -1,0 +1,108 @@
+name: MIRA CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mira-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: .NET tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Run API tests against PostgreSQL
+        run: dotnet test Mira.slnx --configuration Release
+        env:
+          MIRA_TEST_POSTGRES: Host=127.0.0.1;Username=postgres;Password=local-ci;Database=postgres
+
+  frontend:
+    name: Angular tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: src/frontend
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm test -- --watch=false
+
+  container:
+    name: Production container
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: docker build --tag mira:ci .
+      - name: Check health and Angular routing
+        run: |
+          docker run --detach --name mira-ci --publish 127.0.0.1:10000:10000 \
+            --env FrontendOrigin=https://localhost:10000 \
+            --env ConnectionStrings__MiraDatabase='Host=unused;Database=mira' \
+            mira:ci
+          trap 'docker logs mira-ci; docker rm --force mira-ci >/dev/null' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 \
+            http://127.0.0.1:10000/health | grep -F '"status":"ok"'
+          curl --fail --silent --show-error http://127.0.0.1:10000/login | grep -F '<app-root>'
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            http://127.0.0.1:10000/api/unknown)" = 404
+
+  deploy:
+    name: Trigger Render deployment
+    needs: [backend, frontend, container]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.RENDER_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production
+    env:
+      RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+      DEPLOY_SHA: ${{ github.sha }}
+    steps:
+      - name: Send the tested commit to Render
+        run: |
+          case "$RENDER_DEPLOY_HOOK" in
+            https://api.render.com/deploy/srv-*\?key=*) ;;
+            *) echo "::error::Configure RENDER_DEPLOY_HOOK in the production environment."; exit 1 ;;
+          esac
+
+          if ! curl --silent --fail --max-time 30 --output /dev/null \
+            --request POST "${RENDER_DEPLOY_HOOK}&ref=${DEPLOY_SHA}"; then
+            echo "::error::Render did not accept the deploy request."
+            exit 1
+          fi

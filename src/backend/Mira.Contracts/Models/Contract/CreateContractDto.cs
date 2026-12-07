@@ -38,6 +38,7 @@ namespace Mira.Contracts.Models.Contract
 
         [MaxLength(32)]
         [AllowedValues(
+            null,
             "Weekly",
             "Monthly",
             "Quarterly",

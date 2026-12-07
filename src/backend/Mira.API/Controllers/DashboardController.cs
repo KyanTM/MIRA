@@ -30,6 +30,7 @@ public class DashboardController : ControllerBase
     public async Task<ActionResult<DashboardDto>> GetDashboard(
         [FromQuery, Range(1, 365)] int horizonDays = 30,
         [FromQuery, Range(1, 20)] int recentItemCount = 5,
+        [FromQuery] DeadlinePeriod period = DeadlinePeriod.All,
         CancellationToken cancellationToken = default)
     {
         if (!Guid.TryParse(
@@ -47,6 +48,7 @@ public class DashboardController : ControllerBase
             horizonDays,
             recentItemCount,
             attentionItemCount: 12,
+            period,
             cancellationToken);
 
         var dashboard = _mapper.Map<DashboardDto>(

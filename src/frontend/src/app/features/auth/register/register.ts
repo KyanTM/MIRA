@@ -4,45 +4,49 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../core/auth/service';
-import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
-import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
+import { PasswordInput } from '../password-input';
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, FontAwesomeModule],
+  imports: [ReactiveFormsModule, RouterLink, PasswordInput],
   templateUrl: './register.html',
-  styleUrl: './register.css',
+  styleUrl: '../auth.css',
 })
 export class Register {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
-  public readonly faEyeSlash = faEyeSlash;
-  public readonly faEye = faEye;
   public readonly isSubmitting = signal(false);
   public readonly serverError = signal<string | null>(null);
-  public readonly successMessage = signal<string | null>(null);
-  public readonly passwordType = signal<'password' | 'text'>('password');
-  public readonly confirmPasswordType = signal<'password' | 'text'>('password');
 
-  public readonly registerForm = new FormGroup({
-    email: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.email],
-    }),
+  public readonly registerForm = new FormGroup(
+    {
+      email: new FormControl('', {
+        nonNullable: true,
+        validators: [Validators.required, Validators.email],
+      }),
 
-    password: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.minLength(8)],
-    }),
+      password: new FormControl('', {
+        nonNullable: true,
+        validators: [Validators.required, Validators.minLength(8)],
+      }),
 
-    confirmPassword: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-  });
+      confirmPassword: new FormControl('', {
+        nonNullable: true,
+        validators: [Validators.required],
+      }),
+    },
+    {
+      validators: (group) => {
+        const { password, confirmPassword } = group.value;
+        return confirmPassword && password !== confirmPassword ? { passwordMismatch: true } : null;
+      },
+    },
+  );
 
   public onSubmit(): void {
+    if (this.isSubmitting()) return;
+
     if (this.registerForm.invalid) {
       this.registerForm.markAllAsTouched();
       return;
@@ -50,16 +54,7 @@ export class Register {
 
     const values = this.registerForm.getRawValue();
 
-    if (values.confirmPassword !== values.password) {
-      this.registerForm.controls.confirmPassword.setErrors({
-        passwordMismatch: true,
-      });
-
-      return;
-    }
-
     this.serverError.set(null);
-    this.successMessage.set(null);
     this.isSubmitting.set(true);
 
     const request = {
@@ -86,20 +81,12 @@ export class Register {
           }
 
           if (error.status === 0) {
-            this.serverError.set('De backend is niet bereikbaar.');
+            this.serverError.set('Kan geen verbinding maken. Probeer het opnieuw.');
             return;
           }
 
           this.serverError.set('Registreren is mislukt. Probeer het opnieuw.');
         },
       });
-  }
-
-  public changePasswordType(): void {
-    this.passwordType.update((current) => (current === 'password' ? 'text' : 'password'));
-  }
-
-  public changeConfirmPasswordType(): void {
-    this.confirmPasswordType.update((current) => (current === 'password' ? 'text' : 'password'));
   }
 }

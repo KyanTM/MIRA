@@ -37,6 +37,7 @@ public sealed class UpdateContractDto : IValidatableObject
 
     [MaxLength(32)]
     [AllowedValues(
+        null,
         "Weekly",
         "Monthly",
         "Quarterly",

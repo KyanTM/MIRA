@@ -28,6 +28,18 @@ describe('Register', () => {
     expect(password.hasError('minlength')).toBe(true);
   });
 
+  it('clears a mismatch when either password is corrected', () => {
+    const form = component.registerForm;
+    form.setValue({
+      email: 'account@example.com',
+      password: 'eerste-keuze',
+      confirmPassword: 'tweede-keuze',
+    });
+    expect(form.hasError('passwordMismatch')).toBe(true);
+    form.controls.password.setValue('tweede-keuze');
+    expect(form.valid).toBe(true);
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });

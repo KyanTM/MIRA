@@ -20,9 +20,9 @@
   --mira-blue-100: #dceaff;
   --mira-blue-50: #eef5ff;
 
-  --mira-bg: #f5f7fa;
+  --mira-bg: #f8f8f5;
   --mira-surface: #ffffff;
-  --mira-surface-subtle: #edf2f8;
+  --mira-surface-subtle: #f0f1ec;
   --mira-border: #cdd7e4;
   --mira-border-strong: #aebdce;
   --mira-text: #10233e;
@@ -260,5 +260,17 @@ textarea.field-control {
 h2,
 h3 {
   font-weight: 650;
+  text-wrap: balance;
+}
+
+.page-container h1 {
+  margin: 0;
+  color: var(--mira-navy-950);
+  font-family: Georgia, serif;
+  font-size: clamp(2rem, 3.2vw, 2.85rem);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }

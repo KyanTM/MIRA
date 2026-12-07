@@ -1,7 +1,6 @@
-<section class="recent panel" aria-labelledby="recent-heading">
+<section class="recent" aria-labelledby="recent-heading">
   <header class="section-header">
     <h2 id="recent-heading">Recent toegevoegd</h2>
-    <p>De nieuwste gegevens in je archief.</p>
   </header>
 
   @if (items().length > 0) {
@@ -9,10 +8,8 @@
       @for (item of items(); track item.id) {
         <li>
           <div class="item-heading">
-            @if (item.itemType === 'Asset') {
-              <a [routerLink]="['/assets', item.id]">{{ item.name }}</a>
-            } @else if (item.itemType === 'Subscription') {
-              <a [routerLink]="['/subscriptions', item.id]">{{ item.name }}</a>
+            @if (item.itemType === 'Item') {
+              <strong>{{ item.name }}</strong>
             } @else {
               <a [routerLink]="['/' + itemPath(item.itemType), item.id]">{{ item.name }}</a>
             }

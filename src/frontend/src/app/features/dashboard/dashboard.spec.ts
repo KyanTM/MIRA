@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 
 import { Dashboard } from './dashboard';
 import { DashboardService } from './dashboard.service';
@@ -60,6 +60,19 @@ describe('Dashboard', () => {
     expect(fixture.nativeElement.textContent).toContain('Geen aandachtspunten');
   });
 
+  it('keeps the result of the most recently selected period', () => {
+    const pending = new Subject<DashboardResponse>();
+    getDashboard.mockReturnValueOnce(pending);
+    component.period.set(90);
+    component.loadDashboard();
+    expect(getDashboard).toHaveBeenLastCalledWith(90, 5, 'Upcoming');
+    component.period.set('past');
+    component.loadDashboard();
+    expect(getDashboard).toHaveBeenLastCalledWith(30, 5, 'Past');
+    pending.next({ ...response, recentItems: [] });
+    expect(component.dashboard()?.recentItems).toEqual(response.recentItems);
+  });
+
   it('shows a retryable error state when loading fails', async () => {
     getDashboard.mockReturnValue(throwError(() => new Error('offline')));
 
@@ -67,7 +80,7 @@ describe('Dashboard', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.textContent).toContain('Je overzicht kon niet worden geladen');
+    expect(fixture.nativeElement.textContent).toContain('De agenda kon niet worden geladen');
     expect(fixture.nativeElement.textContent).toContain('Opnieuw proberen');
   });
 });
