@@ -46,3 +46,9 @@ docker build -t mira:local .
 ```
 
 De afzonderlijke frontend- en backendbuild zijn uitgevoerd. De Docker-image zelf is nog niet gebouwd omdat de Docker-engine niet draaide. De huidige lokale bestandsopslag is niet geschikt voor de voorgestelde tijdelijke Render-container.
+
+## GitHub CI/CD
+
+De workflow draait bij pull requests naar `main` en pushes naar `main`. Ze test .NET en Angular, bouwt de productiecontainer en controleert de healthcheck, frontendroutering en API-404. Standaard GitHub-runners zijn gratis zolang de repository publiek blijft. De workflow bewaart geen buildartefacten.
+
+Zodra de Render-service volledig is ingericht, zet je de automatische deploys in Render op **Off**. Bewaar de Render Deploy Hook als GitHub-secret `RENDER_DEPLOY_HOOK` in de omgeving `production` en zet de repositoryvariabele `RENDER_DEPLOY_ENABLED` op `true`. GitHub stuurt dan na een groene push naar `main` de geteste commit naar Render. De workflow bevestigt dat Render de aanvraag aanvaardt. De uitkomst van de deployment staat in Render bij **Events**.
