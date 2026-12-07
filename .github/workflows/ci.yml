@@ -62,7 +62,7 @@ jobs:
             --env ConnectionStrings__MiraDatabase='Server=unused;Database=Mira' \
             mira:ci
           trap 'docker logs mira-ci; docker rm --force mira-ci >/dev/null' EXIT
-          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
+          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 \
             http://127.0.0.1:10000/health | grep -F '"status":"ok"'
           curl --fail --silent --show-error http://127.0.0.1:10000/login | grep -F '<app-root>'
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' \
