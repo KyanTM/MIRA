@@ -241,6 +241,33 @@ public sealed class BackendSecurityFlowTests : IClassFixture<MiraApiFactory>
             recentSubscription.GetProperty("status").GetString());
     }
 
+    [Fact]
+    public async Task DashboardFiltersDeadlinesBeforeApplyingTheLimit()
+    {
+        using var client = CreateClient();
+        var token = await RegisterAsync(client, "agenda");
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        foreach (var offset in Enumerable.Range(-13, 14).Append(7).Append(8))
+        {
+            using var request = CreateJsonRequest(HttpMethod.Post, "/api/contracts",
+                new { name = $"Contract {offset}", contractParty = "Leverancier", startsOn = today.AddMonths(-2), endsOn = today.AddDays(offset) }, token);
+            using var result = await client.SendAsync(request);
+            Assert.Equal(HttpStatusCode.Created, result.StatusCode);
+        }
+
+        async Task<string?[]> Deadlines(string period)
+        {
+            using var result = await client.GetAsync($"/api/dashboard?period={period}&horizonDays=7");
+            result.EnsureSuccessStatusCode();
+            using var body = JsonDocument.Parse(await result.Content.ReadAsStringAsync());
+            return body.RootElement.GetProperty("attentionItems").EnumerateArray()
+                .Select(item => item.GetProperty("itemName").GetString()).ToArray();
+        }
+
+        Assert.Equal(new[] { "Contract 0", "Contract 7" }, await Deadlines("Upcoming"));
+        Assert.Equal(Enumerable.Range(1, 12).Select(day => $"Contract {-day}"), await Deadlines("Past"));
+    }
+
     private HttpClient CreateClient()
     {
         return _factory.CreateClient(

@@ -1,14 +1,15 @@
 .recent {
-  overflow: hidden;
+  border-top: 2px solid var(--mira-navy-900);
 }
 
 .section-header {
   border-bottom: 1px solid var(--mira-border);
-  padding: 1.25rem 1.35rem;
+  display: flex;
+  align-items: center;
+  min-height: calc(44px + 2rem + 1px);
 }
 
 .section-header h2,
-.section-header p,
 li p,
 .recent-empty {
   margin: 0;
@@ -16,13 +17,7 @@ li p,
 
 .section-header h2 {
   color: var(--mira-navy-950);
-  font-size: 1.05rem;
-}
-
-.section-header p {
-  margin-top: 0.3rem;
-  color: var(--mira-text-muted);
-  font-size: 0.825rem;
+  font-size: 1.4rem;
 }
 
 ul {
@@ -32,7 +27,7 @@ ul {
 }
 
 li {
-  padding: 1rem 1.35rem;
+  padding: 1rem 0;
 }
 
 li + li {

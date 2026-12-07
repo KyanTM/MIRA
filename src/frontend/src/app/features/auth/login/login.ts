@@ -3,26 +3,22 @@ import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { Router, RouterLink } from '@angular/router';
-import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
-import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
+import { PasswordInput } from '../password-input';
 
 import { AuthService } from '../../../core/auth/service';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, FontAwesomeModule],
+  imports: [ReactiveFormsModule, RouterLink, PasswordInput],
   templateUrl: './login.html',
-  styleUrl: './login.css',
+  styleUrl: '../auth.css',
 })
 export class Login {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
-  readonly faEye = faEye;
-  readonly faEyeSlash = faEyeSlash;
   readonly isSubmitting = signal(false);
   readonly serverError = signal<string | null>(null);
-  readonly passwordType = signal<'password' | 'text'>('password');
 
   readonly loginForm = new FormGroup({
     email: new FormControl('', {
@@ -41,6 +37,8 @@ export class Login {
   });
 
   onSubmit(): void {
+    if (this.isSubmitting()) return;
+
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
       return;
@@ -70,16 +68,12 @@ export class Login {
           }
 
           if (error.status === 0) {
-            this.serverError.set('De backend is niet bereikbaar.');
+            this.serverError.set('Kan geen verbinding maken. Probeer het opnieuw.');
             return;
           }
 
           this.serverError.set('Aanmelden is mislukt. Probeer het opnieuw.');
         },
       });
-  }
-
-  public changePasswordType(): void {
-    this.passwordType.update((current) => (current === 'password' ? 'text' : 'password'));
   }
 }

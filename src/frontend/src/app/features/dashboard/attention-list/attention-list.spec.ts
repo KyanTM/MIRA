@@ -16,7 +16,6 @@ describe('AttentionList', () => {
     fixture = TestBed.createComponent(AttentionList);
     fixture.componentRef.setInput('items', []);
     fixture.componentRef.setInput('generatedAt', '2026-08-29T10:00:00Z');
-    fixture.componentRef.setInput('attentionThrough', '2026-09-28');
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

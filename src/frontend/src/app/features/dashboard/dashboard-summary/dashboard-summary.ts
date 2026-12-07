@@ -6,7 +6,7 @@ import { DashboardCounts } from '../models';
 interface SummaryMetric {
   label: string;
   value: number;
-  link: string | null;
+  link: string;
 }
 
 @Component({

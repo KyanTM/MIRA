@@ -17,9 +17,6 @@
                 : record()?.name || config.singular
         }}
       </h1>
-      @if (mode === 'list') {
-        <p>Beheer je {{ config.title.toLowerCase() }} en de bijbehorende gegevens.</p>
-      }
     </div>
     <div class="actions">
       @if (mode === 'list') {

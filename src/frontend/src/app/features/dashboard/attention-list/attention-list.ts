@@ -1,5 +1,6 @@
 import { itemPath } from '../../records/record-config';
 import { Component, input } from '@angular/core';
+import { DateOnlyPipe } from '../../../shared/date-only.pipe';
 import { RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { faCalendarCheck } from '@fortawesome/free-solid-svg-icons';
@@ -16,7 +17,7 @@ const EVENT_LABELS: Record<DashboardEventType, string> = {
 
 @Component({
   selector: 'app-attention-list',
-  imports: [FontAwesomeModule, RouterLink],
+  imports: [DateOnlyPipe, FontAwesomeModule, RouterLink],
   templateUrl: './attention-list.html',
   styleUrl: './attention-list.css',
 })
@@ -24,20 +25,10 @@ export class AttentionList {
   readonly itemPath = itemPath;
   readonly items = input.required<DashboardAttentionItem[]>();
   readonly generatedAt = input.required<string>();
-  readonly attentionThrough = input.required<string>();
   readonly emptyIcon = faCalendarCheck;
 
   eventLabel(eventType: DashboardEventType): string {
     return EVENT_LABELS[eventType];
-  }
-
-  formatDate(dateOnly: string): string {
-    return new Intl.DateTimeFormat('nl-BE', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC',
-    }).format(this.parseDateOnly(dateOnly));
   }
 
   relativeDate(dateOnly: string): string {

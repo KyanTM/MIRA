@@ -1,7 +1,8 @@
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { catchError, of, startWith, Subject, switchMap, tap } from 'rxjs';
+import { FormsModule } from '@angular/forms';
 
 import { ErrorState } from '../../shared/ui/error-state/error-state';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
@@ -13,50 +14,63 @@ import { RecentItems } from './recent-items/recent-items';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, PageHeader, ErrorState, DashboardSummary, AttentionList, RecentItems],
+  imports: [
+    FormsModule,
+    RouterLink,
+    PageHeader,
+    ErrorState,
+    DashboardSummary,
+    AttentionList,
+    RecentItems,
+  ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
 export class Dashboard {
   private readonly dashboardService = inject(DashboardService);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly reload = new Subject<void>();
+  readonly period = signal<7 | 30 | 90 | 'past'>(30);
 
   readonly dashboard = signal<DashboardResponse | null>(null);
   readonly isLoading = signal(true);
   readonly loadError = signal<string | null>(null);
   readonly isEmptyArchive = computed(() => {
-    const counts = this.dashboard()?.counts;
-
-    return (
-      counts !== undefined &&
-      counts.assets === 0 &&
-      counts.documents === 0 &&
-      counts.warranties === 0 &&
-      counts.contracts === 0 &&
-      counts.subscriptions === 0
-    );
+    const data = this.dashboard();
+    return data !== null && Object.values(data.counts).every((count) => count === 0);
   });
 
   constructor() {
-    this.loadDashboard();
+    this.reload
+      .pipe(
+        startWith(undefined),
+        tap(() => {
+          this.isLoading.set(true);
+          this.loadError.set(null);
+        }),
+        switchMap(() => {
+          const period = this.period();
+          return this.dashboardService
+            .getDashboard(
+              period === 'past' ? 30 : period,
+              5,
+              period === 'past' ? 'Past' : 'Upcoming',
+            )
+            .pipe(
+              catchError(() => {
+                this.loadError.set('Controleer je verbinding en probeer het opnieuw.');
+                return of(null);
+              }),
+            );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((data) => {
+        if (data) this.dashboard.set(data);
+        this.isLoading.set(false);
+      });
   }
 
   loadDashboard(): void {
-    this.isLoading.set(true);
-    this.loadError.set(null);
-
-    this.dashboardService
-      .getDashboard()
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.isLoading.set(false)),
-      )
-      .subscribe({
-        next: (dashboard) => this.dashboard.set(dashboard),
-        error: () => {
-          this.dashboard.set(null);
-          this.loadError.set('Controleer je verbinding en probeer het opnieuw.');
-        },
-      });
+    this.reload.next();
   }
 }

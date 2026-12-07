@@ -20,21 +20,24 @@ public class DashboardRepository : IDashboardRepository
         int horizonDays,
         int recentItemCount,
         int attentionItemCount,
+        DeadlinePeriod period,
         CancellationToken cancellationToken = default)
     {
         var attentionThrough = today.AddDays(horizonDays);
 
-        var counts = new DashboardCounts(
-            await CountVisibleAsync(_context.Assets, userId, cancellationToken),
-            await CountVisibleAsync(_context.Documents, userId, cancellationToken),
-            await CountVisibleAsync(_context.Warranties, userId, cancellationToken),
-            await CountVisibleAsync(_context.Contracts, userId, cancellationToken),
-            await CountVisibleAsync(_context.Subscriptions, userId, cancellationToken));
+        var warranties = Visible<Warranty>(userId);
+        var documents = Visible<Document>(userId);
+        var contracts = Visible<Contract>(userId);
+        var subscriptions = Visible<Subscription>(userId);
 
-        var recentEntities = await _context.Items
-            .AsNoTracking()
-            .Where(item => item.UserId == userId &&
-                item.Status != ItemStatus.Archived)
+        var counts = new DashboardCounts(
+            await Visible<Asset>(userId).CountAsync(cancellationToken),
+            await documents.CountAsync(cancellationToken),
+            await warranties.CountAsync(cancellationToken),
+            await contracts.CountAsync(cancellationToken),
+            await subscriptions.CountAsync(cancellationToken));
+
+        var recentEntities = await Visible<Item>(userId)
             .OrderByDescending(item => item.CreatedAt)
             .Take(recentItemCount)
             .ToListAsync(cancellationToken);
@@ -48,83 +51,45 @@ public class DashboardRepository : IDashboardRepository
                 item.CreatedAt))
             .ToList();
 
-        var attentionItems = new List<DashboardAttentionItem>();
+        var deadlines = warranties.Select(item => new
+            {
+                item.Id, item.Name, Type = nameof(Warranty), Event = "WarrantyExpires", Date = item.EndsOn
+            })
+            .Concat(documents.Where(item => item.ExpiresOn.HasValue).Select(item => new
+            {
+                item.Id, item.Name, Type = nameof(Document), Event = "DocumentExpires", Date = item.ExpiresOn!.Value
+            }))
+            .Concat(contracts.Where(item => item.CancellationDeadline.HasValue).Select(item => new
+            {
+                item.Id, item.Name, Type = nameof(Contract), Event = "ContractCancellationDeadline", Date = item.CancellationDeadline!.Value
+            }))
+            .Concat(contracts.Where(item => item.EndsOn.HasValue).Select(item => new
+            {
+                item.Id, item.Name, Type = nameof(Contract), Event = "ContractEnds", Date = item.EndsOn!.Value
+            }))
+            .Concat(subscriptions.Where(item => item.IsActive && item.NextBillingDate.HasValue).Select(item => new
+            {
+                item.Id, item.Name, Type = nameof(Subscription), Event = "SubscriptionBilling", Date = item.NextBillingDate!.Value
+            }));
 
-        attentionItems.AddRange(await _context.Warranties
-            .AsNoTracking()
-            .Where(warranty => warranty.UserId == userId &&
-                warranty.Status != ItemStatus.Archived &&
-                warranty.EndsOn <= attentionThrough)
-            .Select(warranty => new DashboardAttentionItem(
-                warranty.Id,
-                warranty.Name,
-                nameof(Warranty),
-                "WarrantyExpires",
-                warranty.EndsOn))
-            .ToListAsync(cancellationToken));
+        var ordered = period switch
+        {
+            DeadlinePeriod.Upcoming => deadlines
+                .Where(item => item.Date >= today && item.Date <= attentionThrough)
+                .OrderBy(item => item.Date),
+            DeadlinePeriod.Past => deadlines
+                .Where(item => item.Date < today)
+                .OrderByDescending(item => item.Date),
+            _ => deadlines.Where(item => item.Date <= attentionThrough).OrderBy(item => item.Date)
+        };
 
-        attentionItems.AddRange(await _context.Documents
-            .AsNoTracking()
-            .Where(document => document.UserId == userId &&
-                document.Status != ItemStatus.Archived &&
-                document.ExpiresOn.HasValue &&
-                document.ExpiresOn.Value <= attentionThrough)
-            .Select(document => new DashboardAttentionItem(
-                document.Id,
-                document.Name,
-                nameof(Document),
-                "DocumentExpires",
-                document.ExpiresOn!.Value))
-            .ToListAsync(cancellationToken));
-
-        attentionItems.AddRange(await _context.Contracts
-            .AsNoTracking()
-            .Where(contract => contract.UserId == userId &&
-                contract.Status != ItemStatus.Archived &&
-                contract.CancellationDeadline.HasValue &&
-                contract.CancellationDeadline.Value <= attentionThrough)
-            .Select(contract => new DashboardAttentionItem(
-                contract.Id,
-                contract.Name,
-                nameof(Contract),
-                "ContractCancellationDeadline",
-                contract.CancellationDeadline!.Value))
-            .ToListAsync(cancellationToken));
-
-        attentionItems.AddRange(await _context.Contracts
-            .AsNoTracking()
-            .Where(contract => contract.UserId == userId &&
-                contract.Status != ItemStatus.Archived &&
-                contract.EndsOn.HasValue &&
-                contract.EndsOn.Value <= attentionThrough)
-            .Select(contract => new DashboardAttentionItem(
-                contract.Id,
-                contract.Name,
-                nameof(Contract),
-                "ContractEnds",
-                contract.EndsOn!.Value))
-            .ToListAsync(cancellationToken));
-
-        attentionItems.AddRange(await _context.Subscriptions
-            .AsNoTracking()
-            .Where(subscription => subscription.UserId == userId &&
-                subscription.Status != ItemStatus.Archived &&
-                subscription.IsActive &&
-                subscription.NextBillingDate.HasValue &&
-                subscription.NextBillingDate.Value <= attentionThrough)
-            .Select(subscription => new DashboardAttentionItem(
-                subscription.Id,
-                subscription.Name,
-                nameof(Subscription),
-                "SubscriptionBilling",
-                subscription.NextBillingDate!.Value))
-            .ToListAsync(cancellationToken));
-
-        var orderedAttentionItems = attentionItems
-            .OrderBy(item => item.DueOn)
-            .ThenBy(item => item.ItemName)
+        var orderedAttentionItems = await ordered
+            .ThenBy(item => item.Name)
+            .ThenBy(item => item.Id)
+            .ThenBy(item => item.Event)
             .Take(attentionItemCount)
-            .ToList();
+            .Select(item => new DashboardAttentionItem(item.Id, item.Name, item.Type, item.Event, item.Date))
+            .ToListAsync(cancellationToken);
 
         return new DashboardSnapshot(
             counts,
@@ -132,16 +97,11 @@ public class DashboardRepository : IDashboardRepository
             orderedAttentionItems);
     }
 
-    private static Task<int> CountVisibleAsync<TEntity>(
-        IQueryable<TEntity> entities,
-        Guid userId,
-        CancellationToken cancellationToken)
-        where TEntity : Item
+    private IQueryable<TEntity> Visible<TEntity>(Guid userId) where TEntity : Item
     {
-        return entities.CountAsync(
-            item => item.UserId == userId &&
-                item.Status != ItemStatus.Archived,
-            cancellationToken);
+        return _context.Set<TEntity>()
+            .AsNoTracking()
+            .Where(item => item.UserId == userId && item.Status != ItemStatus.Archived);
     }
 
     private static string GetItemType(Item item)

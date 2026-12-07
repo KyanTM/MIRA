@@ -1,92 +1,50 @@
 .dashboard-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr);
-  align-items: start;
-  gap: 1.25rem;
-  margin-top: 1.25rem;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: clamp(1.5rem, 3vw, 3rem);
+  margin: 2rem 0;
 }
-
+.agenda,
 .onboarding {
+  border-top: 2px solid var(--mira-navy-900);
+}
+.agenda-header,
+.first-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.agenda-header {
   justify-content: space-between;
-  gap: 1.5rem;
-  margin-top: 1.25rem;
-  border-color: #b9cce3;
-  background: var(--mira-blue-50);
-  padding: 1rem 1.25rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--mira-border);
 }
-
-.eyebrow {
-  color: var(--mira-blue-800);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.onboarding h2,
-.onboarding p {
-  margin: 0;
-}
-
-.onboarding h2 {
-  margin-top: 0.25rem;
-  color: var(--mira-navy-950);
-  font-size: 1.1rem;
-}
-
-.onboarding p {
-  max-width: 66ch;
-  margin-top: 0.35rem;
-  color: var(--mira-text-muted);
+.agenda-header select {
+  width: auto;
   font-size: 0.875rem;
+  min-height: 44px;
 }
-
-.dashboard-loading {
-  display: grid;
-  gap: 1.25rem;
+.agenda-header h2,
+.onboarding h2 {
+  font-size: 1.4rem;
+  color: var(--mira-navy-950);
 }
-
-.skeleton-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr);
-  gap: 1.25rem;
+.onboarding {
+  padding: clamp(1.5rem, 5vw, 4rem) 0;
 }
-
-.skeleton {
-  border: 1px solid var(--mira-border);
-  border-radius: var(--mira-radius-md);
-  background: #e7ecf2;
-  animation: skeleton-pulse 1.5s ease-in-out infinite alternate;
+.onboarding h2 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(1.8rem, 4vw, 3rem);
 }
-
-.skeleton--summary {
-  height: 98px;
+.onboarding p,
+.agenda-message {
+  margin: 0.6rem 0 1.5rem;
+  color: var(--mira-text-muted);
 }
-
-.skeleton--panel {
-  height: 300px;
-}
-
-@keyframes skeleton-pulse {
-  from {
-    background: #e7ecf2;
-  }
-
-  to {
-    background: #f1f4f7;
-  }
-}
-
-@media (max-width: 900px) {
-  .dashboard-grid,
-  .skeleton-grid {
+@media (max-width: 760px) {
+  .dashboard-grid {
     grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 640px) {
-  .onboarding {
-    align-items: stretch;
-    flex-direction: column;
   }
 }

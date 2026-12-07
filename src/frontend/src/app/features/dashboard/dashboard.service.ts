@@ -12,10 +12,15 @@ export class DashboardService {
   private readonly http = inject(HttpClient);
   private readonly dashboardUrl = `${environment.apiUrl}/dashboard`;
 
-  getDashboard(horizonDays = 30, recentItemCount = 5): Observable<DashboardResponse> {
+  getDashboard(
+    horizonDays = 30,
+    recentItemCount = 5,
+    period: 'All' | 'Upcoming' | 'Past' = 'All',
+  ): Observable<DashboardResponse> {
     const params = new HttpParams()
       .set('horizonDays', horizonDays)
-      .set('recentItemCount', recentItemCount);
+      .set('recentItemCount', recentItemCount)
+      .set('period', period);
 
     return this.http.get<DashboardResponse>(this.dashboardUrl, { params });
   }

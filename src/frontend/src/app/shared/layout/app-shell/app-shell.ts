@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import {
+  faBars,
   faBoxArchive,
   faFileContract,
   faFileLines,
@@ -28,13 +29,25 @@ export class AppShell {
   readonly isLoggingOut = signal(false);
   readonly logoutError = signal<string | null>(null);
 
-  readonly contractsIcon = faFileContract;
-  readonly documentsIcon = faFileLines;
-  readonly dashboardIcon = faHouse;
-  readonly assetsIcon = faBoxArchive;
-  readonly subscriptionsIcon = faRepeat;
+  readonly menuOpen = signal(false);
+  readonly menuIcon = faBars;
+  readonly navigation = [
+    { path: '/dashboard', label: 'Overzicht', icon: faHouse },
+    { path: '/assets', label: 'Bezittingen', icon: faBoxArchive },
+    { path: '/subscriptions', label: 'Abonnementen', icon: faRepeat },
+    { path: '/contracts', label: 'Contracten', icon: faFileContract },
+    { path: '/warranties', label: 'Garanties', icon: faShieldHalved },
+    { path: '/documents', label: 'Documenten', icon: faFileLines },
+  ];
   readonly securityIcon = faShieldHalved;
   readonly logoutIcon = faRightFromBracket;
+
+  closeMenu(trigger: HTMLButtonElement): void {
+    if (this.menuOpen()) {
+      this.menuOpen.set(false);
+      trigger.focus();
+    }
+  }
 
   onLogout(): void {
     if (this.isLoggingOut()) {
