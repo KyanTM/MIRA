@@ -13,10 +13,6 @@ using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("MiraDatabase")
-    ?? throw new InvalidOperationException(
-        "Connection string 'MiraDatabase' was not found.");
-
 var frontendOrigin = builder.Configuration["FrontendOrigin"] ?? throw new InvalidOperationException("FrontendOrigin was not configured");
 
 var maxFileSizeBytes = builder.Configuration.GetValue<long?>(
@@ -35,7 +31,14 @@ var storageRoot = Path.IsPathRooted(configuredStorageRoot)
     ? configuredStorageRoot
     : Path.Combine(builder.Environment.ContentRootPath, configuredStorageRoot);
 
-builder.Services.AddDbContext<MiraContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddDbContext<MiraContext>((services, options) =>
+{
+    var connectionString = services.GetRequiredService<IConfiguration>()
+        .GetConnectionString("MiraDatabase")
+        ?? throw new InvalidOperationException("Connection string 'MiraDatabase' was not found.");
+
+    options.UseNpgsql(connectionString);
+});
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
     {
