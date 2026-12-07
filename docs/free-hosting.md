@@ -1,6 +1,6 @@
 # Gratis hosting voorbereiden
 
-Status: de gezamenlijke Dockerbuild en frontend-routing zijn voorbereid. **Nog niet deployen met persoonlijke gegevens.** Externe documentopslag, blijvende versleutelde Data Protection-sleutels en configuratie voor de hostingproxy zijn nog niet geïmplementeerd. De automatische goedkeuringscontrole vraagt hiervoor expliciete toestemming.
+Render draait Angular en de API samen. Neon bewaart de relationele gegevens, Supabase bewaart de bestanden, en de sessiesleutels staan versleuteld in PostgreSQL.
 
 ## Voorgestelde combinatie
 
@@ -10,19 +10,14 @@ Status: de gezamenlijke Dockerbuild en frontend-routing zijn voorbereid. **Nog n
 
 Dit is geschikt om een klein persoonlijk project gratis online te proberen. Beschikbaarheid zonder onderbrekingen is binnen deze gratis abonnementen niet gegarandeerd. Gebruik voorlopig de gratis hosting-URL; een eigen domein is niet nodig.
 
-## Wat jij straks stap voor stap doet
+## Render instellen
 
-De stappen hieronder beschrijven de gekozen route. De ontbrekende code en exacte aanvullende omgevingsvariabelen moeten eerst worden afgerond en getest.
-
-1. Maak een project voor MIRA in een Neon Free-organisatie. Gebruik een directe verbinding en bewaar de verbindingsgegevens in de secret-instellingen van de host.
-2. Maak een Supabase-project binnen een Free-organisatie en een **private** bucket `mira-documents`. Maak de bucket niet publiek en voeg geen publieke toegangspolicy toe. De backend-secret blijft uitsluitend op de server; nooit in Angular, Git of een screenshot.
-3. Verbind Render met je GitHub-account en selecteer de MIRA-repository. Maak een Web Service met runtime **Docker**, repository-root als buildcontext en `Dockerfile` als Dockerfile. Kies **Free**, geen betaalde toevoegingen. Wacht met de eerste bruikbare deployment tot de ontbrekende hostingcode is afgerond.
-4. Stel op Render `FrontendOrigin` in op de toegewezen HTTPS-origin. Gebruik voor `ConnectionStrings__MiraDatabase` een Npgsql-verbinding van de vorm `Host=<Neon-host>;Port=5432;Database=<database>;Username=<rol>;Password=<geheim>;SSL Mode=VerifyFull`. Neem de waarden over uit Neon en bewaar ze als secret.
-5. Zet `Database__MigrateOnStartup=true` zodra de Neon-verbinding is ingesteld. De API past dan de PostgreSQL-migraties toe bij het opstarten.
-6. Configureer private bestandsopslag, persistente sessiesleutels en proxyverwerking voordat je de publieke app start.
-7. Stel Render Health Check Path in op `/health`. Deze route controleert of de webserver draait en spreekt de database niet aan. Zij bewijst dus niet dat inloggen of opslag werkt.
-8. Deploy de afgeronde Git-branch na review. Controleer registratie, inloggen, een bezitting aanmaken, document uploaden/downloaden, een garantie toevoegen en rechtstreeks openen/verversen van een detailpagina. Test daarna nogmaals na een herstart: documenten en sessiesleutels moeten behouden blijven.
-9. Controleer regelmatig de gratis quota. Bewaar daarnaast een eigen back-up van belangrijke documenten en gegevens. Activeer geen betaalde upgrade om een gratis limiet automatisch te omzeilen.
+1. Gebruik een Neon Free-project. Bewaar de directe Npgsql-verbinding van de vorm `Host=<Neon-host>;Port=5432;Database=<database>;Username=<rol>;Password=<geheim>;SSL Mode=VerifyFull` als Render-secret `ConnectionStrings__MiraDatabase`.
+2. Maak in een Supabase Free-project een **private** bucket `mira-documents`. Stel de project-URL en server-side sleutel in als `Supabase__Url` en `Supabase__ServiceKey`. Zet deze sleutel alleen in het backendgeheim van Render.
+3. Render genereert `DataProtection__Key` bij het aanmaken van de Blueprint. Die AES-sleutel versleutelt de sessiesleutels in PostgreSQL. Bewaar bij een productieback-up ook deze Render-secret.
+4. Maak de Render Blueprint uit `render.yaml` aan op **Free**. De API gebruikt de HTTPS-origin die Render toewijst en past de PostgreSQL-migraties toe bij het opstarten.
+5. Controleer inloggen, een bezitting toevoegen, document uploaden en downloaden en de detailpagina rechtstreeks openen. Herhaal de controle na een herstart.
+6. Activeer de GitHub-deployjob pas nadat de dienst, private opslag en gratis abonnementen zijn geverifieerd.
 
 ## Welke code is nu gewijzigd, en waarom?
 
@@ -45,7 +40,7 @@ npm run build --prefix src/frontend
 docker build -t mira:local .
 ```
 
-De afzonderlijke frontend- en backendbuild zijn uitgevoerd. De Docker-image zelf is nog niet gebouwd omdat de Docker-engine niet draaide. De huidige lokale bestandsopslag is niet geschikt voor de voorgestelde tijdelijke Render-container.
+GitHub Actions bouwt en start de Docker-image. De backend gebruikt op Render externe opslag en gebruikt lokaal standaard de private map in de ontwikkelomgeving.
 
 ## GitHub CI/CD
 

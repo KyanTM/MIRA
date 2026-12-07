@@ -1,3 +1,7 @@
+using System.Net.Http.Headers;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
 using Mira.Infrastructure.DbContexts;
 using Microsoft.AspNetCore.Identity;
@@ -9,11 +13,14 @@ using Mira.Infrastructure.Repositories;
 using Mira.Infrastructure.Storage;
 using Mira.API.MappingProfiles;
 using Mira.API.Services.Documents;
+using Mira.API.Services.Security;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var frontendOrigin = builder.Configuration["FrontendOrigin"] ?? throw new InvalidOperationException("FrontendOrigin was not configured");
+var onRender = builder.Configuration.GetValue<bool>("RENDER");
+var frontendOrigin = builder.Configuration["FrontendOrigin"] ?? builder.Configuration["RENDER_EXTERNAL_URL"]
+    ?? throw new InvalidOperationException("FrontendOrigin was not configured");
 
 var maxFileSizeBytes = builder.Configuration.GetValue<long?>(
         $"{DocumentUploadOptions.SectionName}:MaxFileSizeBytes")
@@ -148,7 +155,50 @@ builder.Services.Configure<LocalFileStorageOptions>(options =>
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IDocumentUploadValidator, DocumentUploadValidator>();
-builder.Services.AddSingleton<IPrivateFileStorage, LocalPrivateFileStorage>();
+if (onRender)
+{
+    var storageUrl = builder.Configuration["Supabase:Url"];
+    if (!Uri.TryCreate(storageUrl, UriKind.Absolute, out var supabase) ||
+        supabase.Scheme != Uri.UriSchemeHttps || !supabase.Host.EndsWith(".supabase.co", StringComparison.Ordinal))
+    {
+        throw new InvalidOperationException("Supabase:Url must be the HTTPS URL of the Supabase project.");
+    }
+
+    var serviceKey = builder.Configuration["Supabase:ServiceKey"]
+        ?? throw new InvalidOperationException("Supabase:ServiceKey was not configured.");
+    var bucket = builder.Configuration["Supabase:Bucket"] ?? "mira-documents";
+
+    builder.Services.AddHttpClient("SupabaseStorage", client =>
+    {
+        client.BaseAddress = new Uri(supabase, "/storage/v1/");
+        client.DefaultRequestHeaders.Add("apikey", serviceKey);
+        if (!serviceKey.StartsWith("sb_secret_", StringComparison.Ordinal))
+        {
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", serviceKey);
+        }
+    }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+
+    builder.Services.AddScoped<IPrivateFileStorage>(services => new SupabasePrivateFileStorage(
+        services.GetRequiredService<IHttpClientFactory>().CreateClient("SupabaseStorage"),
+        bucket,
+        new LocalPrivateFileStorage(
+            Options.Create(new LocalFileStorageOptions
+            {
+                RootPath = Path.Combine(Path.GetTempPath(), "mira-upload-staging")
+            }),
+            services.GetRequiredService<TimeProvider>())));
+
+    builder.Services.AddDataProtection()
+        .SetApplicationName("MIRA")
+        .PersistKeysToDbContext<MiraContext>();
+
+    var encryptor = new KeyRingXmlEncryptor(builder.Configuration);
+    builder.Services.Configure<KeyManagementOptions>(options => options.XmlEncryptor = encryptor);
+}
+else
+{
+    builder.Services.AddSingleton<IPrivateFileStorage, LocalPrivateFileStorage>();
+}
 
 builder.Services.AddScoped<IAssetRepository, AssetRepository>();
 
@@ -192,7 +242,7 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
-if (builder.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+if (onRender || builder.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
     await using var scope = app.Services.CreateAsyncScope();
     await scope.ServiceProvider.GetRequiredService<MiraContext>().Database.MigrateAsync();
@@ -210,7 +260,11 @@ else
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+// Render terminates TLS and redirects HTTP at its edge.
+if (!onRender)
+{
+    app.UseHttpsRedirection();
+}
 
 // Only files from the published wwwroot directory are publicly served.
 app.UseDefaultFiles();

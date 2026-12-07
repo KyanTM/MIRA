@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -6,8 +7,9 @@ using Mira.Domain.Entities;
 
 namespace Mira.Infrastructure.DbContexts;
 
-public class MiraContext(DbContextOptions<MiraContext> options) : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
+public class MiraContext(DbContextOptions<MiraContext> options) : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options), IDataProtectionKeyContext
 {
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
     public DbSet<Item> Items => Set<Item>();
     public DbSet<Asset> Assets => Set<Asset>();
     public DbSet<Document> Documents => Set<Document>();
