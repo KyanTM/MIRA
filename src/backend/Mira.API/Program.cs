@@ -248,6 +248,16 @@ if (onRender || builder.Configuration.GetValue<bool>("Database:MigrateOnStartup"
     await scope.ServiceProvider.GetRequiredService<MiraContext>().Database.MigrateAsync();
 }
 
+if (onRender)
+{
+    // Public traffic can only reach this service after Render's HTTPS redirect and TLS termination.
+    app.Use((context, next) =>
+    {
+        context.Request.Scheme = Uri.UriSchemeHttps;
+        return next(context);
+    });
+}
+
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
