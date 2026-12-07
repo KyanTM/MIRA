@@ -1,12 +1,13 @@
 ﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
 namespace Mira.Infrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialMigration : Migration
+    public partial class InitialPostgres : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -15,10 +16,10 @@ namespace Mira.Infrastructure.Migrations
                 name: "AspNetRoles",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Name = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
-                    NormalizedName = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
-                    ConcurrencyStamp = table.Column<string>(type: "nvarchar(max)", nullable: true)
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    Name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    NormalizedName = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    ConcurrencyStamp = table.Column<string>(type: "text", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -29,21 +30,21 @@ namespace Mira.Infrastructure.Migrations
                 name: "AspNetUsers",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    UserName = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
-                    NormalizedUserName = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
-                    Email = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
-                    NormalizedEmail = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
-                    EmailConfirmed = table.Column<bool>(type: "bit", nullable: false),
-                    PasswordHash = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    SecurityStamp = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ConcurrencyStamp = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    PhoneNumber = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    PhoneNumberConfirmed = table.Column<bool>(type: "bit", nullable: false),
-                    TwoFactorEnabled = table.Column<bool>(type: "bit", nullable: false),
-                    LockoutEnd = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true),
-                    LockoutEnabled = table.Column<bool>(type: "bit", nullable: false),
-                    AccessFailedCount = table.Column<int>(type: "int", nullable: false)
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    UserName = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    NormalizedUserName = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    Email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    NormalizedEmail = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    EmailConfirmed = table.Column<bool>(type: "boolean", nullable: false),
+                    PasswordHash = table.Column<string>(type: "text", nullable: true),
+                    SecurityStamp = table.Column<string>(type: "text", nullable: true),
+                    ConcurrencyStamp = table.Column<string>(type: "text", nullable: true),
+                    PhoneNumber = table.Column<string>(type: "text", nullable: true),
+                    PhoneNumberConfirmed = table.Column<bool>(type: "boolean", nullable: false),
+                    TwoFactorEnabled = table.Column<bool>(type: "boolean", nullable: false),
+                    LockoutEnd = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    LockoutEnabled = table.Column<bool>(type: "boolean", nullable: false),
+                    AccessFailedCount = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -54,11 +55,11 @@ namespace Mira.Infrastructure.Migrations
                 name: "AspNetRoleClaims",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    RoleId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    ClaimType = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ClaimValue = table.Column<string>(type: "nvarchar(max)", nullable: true)
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    RoleId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ClaimType = table.Column<string>(type: "text", nullable: true),
+                    ClaimValue = table.Column<string>(type: "text", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -75,11 +76,11 @@ namespace Mira.Infrastructure.Migrations
                 name: "AspNetUserClaims",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    ClaimType = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ClaimValue = table.Column<string>(type: "nvarchar(max)", nullable: true)
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ClaimType = table.Column<string>(type: "text", nullable: true),
+                    ClaimValue = table.Column<string>(type: "text", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -96,10 +97,10 @@ namespace Mira.Infrastructure.Migrations
                 name: "AspNetUserLogins",
                 columns: table => new
                 {
-                    LoginProvider = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    ProviderKey = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    ProviderDisplayName = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    LoginProvider = table.Column<string>(type: "text", nullable: false),
+                    ProviderKey = table.Column<string>(type: "text", nullable: false),
+                    ProviderDisplayName = table.Column<string>(type: "text", nullable: true),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -116,8 +117,8 @@ namespace Mira.Infrastructure.Migrations
                 name: "AspNetUserRoles",
                 columns: table => new
                 {
-                    UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    RoleId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    RoleId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -140,10 +141,10 @@ namespace Mira.Infrastructure.Migrations
                 name: "AspNetUserTokens",
                 columns: table => new
                 {
-                    UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    LoginProvider = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    Name = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    Value = table.Column<string>(type: "nvarchar(max)", nullable: true)
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    LoginProvider = table.Column<string>(type: "text", nullable: false),
+                    Name = table.Column<string>(type: "text", nullable: false),
+                    Value = table.Column<string>(type: "text", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -160,14 +161,14 @@ namespace Mira.Infrastructure.Migrations
                 name: "Items",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Name = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
-                    Status = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
-                    CreatedAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
-                    UpdatedAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true),
-                    ArchivedAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true)
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    Description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
+                    Status = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    ArchivedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -184,21 +185,21 @@ namespace Mira.Infrastructure.Migrations
                 name: "Assets",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Brand = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    Model = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    SerialNumber = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    Brand = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    Model = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    SerialNumber = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
                     PurchaseDate = table.Column<DateOnly>(type: "date", nullable: true),
-                    PurchasePrice = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
-                    Seller = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    Location = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    CurrentValue = table.Column<decimal>(type: "decimal(18,2)", nullable: true)
+                    PurchasePrice = table.Column<decimal>(type: "numeric(18,2)", nullable: true),
+                    Seller = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    Location = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    CurrentValue = table.Column<decimal>(type: "numeric(18,2)", nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Assets", x => x.Id);
-                    table.CheckConstraint("CK_Assets_CurrentValue_NonNegative", "[CurrentValue] IS NULL OR [CurrentValue] >= 0");
-                    table.CheckConstraint("CK_Assets_PurchasePrice_NonNegative", "[PurchasePrice] IS NULL OR [PurchasePrice] >= 0");
+                    table.CheckConstraint("CK_Assets_CurrentValue_NonNegative", "\"CurrentValue\" IS NULL OR \"CurrentValue\" >= 0");
+                    table.CheckConstraint("CK_Assets_PurchasePrice_NonNegative", "\"PurchasePrice\" IS NULL OR \"PurchasePrice\" >= 0");
                     table.ForeignKey(
                         name: "FK_Assets_Items_Id",
                         column: x => x.Id,
@@ -211,24 +212,25 @@ namespace Mira.Infrastructure.Migrations
                 name: "Contracts",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    ContractParty = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    ContractNumber = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    ContractParty = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    ContractNumber = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
                     StartsOn = table.Column<DateOnly>(type: "date", nullable: false),
                     EndsOn = table.Column<DateOnly>(type: "date", nullable: true),
-                    CancellationNoticeDays = table.Column<int>(type: "int", nullable: true),
+                    CancellationNoticeDays = table.Column<int>(type: "integer", nullable: true),
                     CancellationDeadline = table.Column<DateOnly>(type: "date", nullable: true),
-                    AutomaticallyRenews = table.Column<bool>(type: "bit", nullable: false),
-                    RenewalPeriodMonths = table.Column<int>(type: "int", nullable: true),
-                    Cost = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
-                    BillingFrequency = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: true)
+                    AutomaticallyRenews = table.Column<bool>(type: "boolean", nullable: false),
+                    RenewalPeriodMonths = table.Column<int>(type: "integer", nullable: true),
+                    Cost = table.Column<decimal>(type: "numeric(18,2)", nullable: true),
+                    BillingFrequency = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Contracts", x => x.Id);
-                    table.CheckConstraint("CK_Contracts_CancellationNoticeDays_NonNegative", "[CancellationNoticeDays] IS NULL OR [CancellationNoticeDays] >= 0");
-                    table.CheckConstraint("CK_Contracts_Cost_NonNegative", "[Cost] IS NULL OR [Cost] >= 0");
-                    table.CheckConstraint("CK_Contracts_RenewalPeriodMonths_Positive", "[RenewalPeriodMonths] IS NULL OR [RenewalPeriodMonths] > 0");
+                    table.CheckConstraint("CK_Contracts_CancellationNoticeDays_NonNegative", "\"CancellationNoticeDays\" IS NULL OR \"CancellationNoticeDays\" >= 0");
+                    table.CheckConstraint("CK_Contracts_Cost_NonNegative", "\"Cost\" IS NULL OR \"Cost\" >= 0");
+                    table.CheckConstraint("CK_Contracts_DateRange", "\"EndsOn\" IS NULL OR \"EndsOn\" >= \"StartsOn\"");
+                    table.CheckConstraint("CK_Contracts_RenewalPeriodMonths_Positive", "\"RenewalPeriodMonths\" IS NULL OR \"RenewalPeriodMonths\" > 0");
                     table.ForeignKey(
                         name: "FK_Contracts_Items_Id",
                         column: x => x.Id,
@@ -241,21 +243,22 @@ namespace Mira.Infrastructure.Migrations
                 name: "Documents",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    DocumentType = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    OriginalFileName = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
-                    StorageKey = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    MimeType = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    DocumentType = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    OriginalFileName = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false),
+                    StorageKey = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
+                    MimeType = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     FileSizeBytes = table.Column<long>(type: "bigint", nullable: false),
-                    Checksum = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                    Checksum = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
                     IssuedOn = table.Column<DateOnly>(type: "date", nullable: true),
                     ExpiresOn = table.Column<DateOnly>(type: "date", nullable: true),
-                    Issuer = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true)
+                    Issuer = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Documents", x => x.Id);
-                    table.CheckConstraint("CK_Documents_FileSizeBytes_Positive", "[FileSizeBytes] > 0");
+                    table.CheckConstraint("CK_Documents_DateRange", "\"IssuedOn\" IS NULL OR \"ExpiresOn\" IS NULL OR \"ExpiresOn\" >= \"IssuedOn\"");
+                    table.CheckConstraint("CK_Documents_FileSizeBytes_Positive", "\"FileSizeBytes\" > 0");
                     table.ForeignKey(
                         name: "FK_Documents_Items_Id",
                         column: x => x.Id,
@@ -268,19 +271,19 @@ namespace Mira.Infrastructure.Migrations
                 name: "Warranties",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Provider = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    Provider = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
                     StartsOn = table.Column<DateOnly>(type: "date", nullable: false),
                     EndsOn = table.Column<DateOnly>(type: "date", nullable: false),
-                    WarrantyType = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    Terms = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
-                    ClaimInstructions = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
-                    AssetId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    WarrantyType = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    Terms = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: true),
+                    ClaimInstructions = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
+                    AssetId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Warranties", x => x.Id);
-                    table.CheckConstraint("CK_Warranties_DateRange", "[EndsOn] >= [StartsOn]");
+                    table.CheckConstraint("CK_Warranties_DateRange", "\"EndsOn\" >= \"StartsOn\"");
                     table.ForeignKey(
                         name: "FK_Warranties_Assets_AssetId",
                         column: x => x.AssetId,
@@ -299,26 +302,27 @@ namespace Mira.Infrastructure.Migrations
                 name: "Subscriptions",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Provider = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    Price = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    BillingFrequency = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    Provider = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    Price = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
+                    BillingFrequency = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
                     StartDate = table.Column<DateOnly>(type: "date", nullable: true),
                     EndDate = table.Column<DateOnly>(type: "date", nullable: true),
                     NextBillingDate = table.Column<DateOnly>(type: "date", nullable: true),
                     TrialEndsOn = table.Column<DateOnly>(type: "date", nullable: true),
-                    AutomaticallyRenews = table.Column<bool>(type: "bit", nullable: false),
-                    CancellationNoticeDays = table.Column<int>(type: "int", nullable: true),
-                    PaymentMethod = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    IsActive = table.Column<bool>(type: "bit", nullable: false),
-                    Notes = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
-                    ContractId = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
+                    AutomaticallyRenews = table.Column<bool>(type: "boolean", nullable: false),
+                    CancellationNoticeDays = table.Column<int>(type: "integer", nullable: true),
+                    PaymentMethod = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    IsActive = table.Column<bool>(type: "boolean", nullable: false),
+                    Notes = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
+                    ContractId = table.Column<Guid>(type: "uuid", nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Subscriptions", x => x.Id);
-                    table.CheckConstraint("CK_Subscriptions_CancellationNoticeDays_NonNegative", "[CancellationNoticeDays] IS NULL OR [CancellationNoticeDays] >= 0");
-                    table.CheckConstraint("CK_Subscriptions_Price_NonNegative", "[Price] >= 0");
+                    table.CheckConstraint("CK_Subscriptions_CancellationNoticeDays_NonNegative", "\"CancellationNoticeDays\" IS NULL OR \"CancellationNoticeDays\" >= 0");
+                    table.CheckConstraint("CK_Subscriptions_DateRange", "\"StartDate\" IS NULL OR \"EndDate\" IS NULL OR \"EndDate\" >= \"StartDate\"");
+                    table.CheckConstraint("CK_Subscriptions_Price_NonNegative", "\"Price\" >= 0");
                     table.ForeignKey(
                         name: "FK_Subscriptions_Contracts_ContractId",
                         column: x => x.ContractId,
@@ -336,15 +340,15 @@ namespace Mira.Infrastructure.Migrations
                 name: "ItemDocuments",
                 columns: table => new
                 {
-                    ItemId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    DocumentId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Role = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
-                    LinkedAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false)
+                    ItemId = table.Column<Guid>(type: "uuid", nullable: false),
+                    DocumentId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Role = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    LinkedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_ItemDocuments", x => new { x.ItemId, x.DocumentId });
-                    table.CheckConstraint("CK_ItemDocuments_NoSelfReference", "[ItemId] <> [DocumentId]");
+                    table.CheckConstraint("CK_ItemDocuments_NoSelfReference", "\"ItemId\" <> \"DocumentId\"");
                     table.ForeignKey(
                         name: "FK_ItemDocuments_Documents_DocumentId",
                         column: x => x.DocumentId,
@@ -368,8 +372,7 @@ namespace Mira.Infrastructure.Migrations
                 name: "RoleNameIndex",
                 table: "AspNetRoles",
                 column: "NormalizedName",
-                unique: true,
-                filter: "[NormalizedName] IS NOT NULL");
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_AspNetUserClaims_UserId",
@@ -395,8 +398,7 @@ namespace Mira.Infrastructure.Migrations
                 name: "UserNameIndex",
                 table: "AspNetUsers",
                 column: "NormalizedUserName",
-                unique: true,
-                filter: "[NormalizedUserName] IS NOT NULL");
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Assets_SerialNumber",
@@ -424,6 +426,12 @@ namespace Mira.Infrastructure.Migrations
                 column: "ExpiresOn");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Documents_StorageKey",
+                table: "Documents",
+                column: "StorageKey",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_ItemDocuments_DocumentId",
                 table: "ItemDocuments",
                 column: "DocumentId");
@@ -433,7 +441,7 @@ namespace Mira.Infrastructure.Migrations
                 table: "ItemDocuments",
                 columns: new[] { "ItemId", "Role" },
                 unique: true,
-                filter: "[Role] = 'PrimaryImage'");
+                filter: "\"Role\" = 'PrimaryImage'");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Items_UserId",

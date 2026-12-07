@@ -122,7 +122,7 @@ public class MiraContext(DbContextOptions<MiraContext> options) : IdentityDbCont
         modelBuilder.Entity<ItemDocument>()
             .HasIndex(link => new { link.ItemId, link.Role })
             .IsUnique()
-            .HasFilter("[Role] = 'PrimaryImage'");
+            .HasFilter("\"Role\" = 'PrimaryImage'");
     }
 
     private static void ConfigureCheckConstraints(ModelBuilder modelBuilder)
@@ -132,10 +132,10 @@ public class MiraContext(DbContextOptions<MiraContext> options) : IdentityDbCont
             {
                 table.HasCheckConstraint(
                     "CK_Assets_PurchasePrice_NonNegative",
-                    "[PurchasePrice] IS NULL OR [PurchasePrice] >= 0");
+                    "\"PurchasePrice\" IS NULL OR \"PurchasePrice\" >= 0");
                 table.HasCheckConstraint(
                     "CK_Assets_CurrentValue_NonNegative",
-                    "[CurrentValue] IS NULL OR [CurrentValue] >= 0");
+                    "\"CurrentValue\" IS NULL OR \"CurrentValue\" >= 0");
             });
 
         modelBuilder.Entity<Document>()
@@ -143,33 +143,33 @@ public class MiraContext(DbContextOptions<MiraContext> options) : IdentityDbCont
             {
                 table.HasCheckConstraint(
                     "CK_Documents_FileSizeBytes_Positive",
-                    "[FileSizeBytes] > 0");
+                    "\"FileSizeBytes\" > 0");
                 table.HasCheckConstraint(
                     "CK_Documents_DateRange",
-                    "[IssuedOn] IS NULL OR [ExpiresOn] IS NULL OR [ExpiresOn] >= [IssuedOn]");
+                    "\"IssuedOn\" IS NULL OR \"ExpiresOn\" IS NULL OR \"ExpiresOn\" >= \"IssuedOn\"");
             });
 
         modelBuilder.Entity<Warranty>()
             .ToTable("Warranties", table =>
                 table.HasCheckConstraint(
                     "CK_Warranties_DateRange",
-                    "[EndsOn] >= [StartsOn]"));
+                    "\"EndsOn\" >= \"StartsOn\""));
 
         modelBuilder.Entity<Contract>()
             .ToTable("Contracts", table =>
             {
                 table.HasCheckConstraint(
                     "CK_Contracts_Cost_NonNegative",
-                    "[Cost] IS NULL OR [Cost] >= 0");
+                    "\"Cost\" IS NULL OR \"Cost\" >= 0");
                 table.HasCheckConstraint(
                     "CK_Contracts_CancellationNoticeDays_NonNegative",
-                    "[CancellationNoticeDays] IS NULL OR [CancellationNoticeDays] >= 0");
+                    "\"CancellationNoticeDays\" IS NULL OR \"CancellationNoticeDays\" >= 0");
                 table.HasCheckConstraint(
                     "CK_Contracts_RenewalPeriodMonths_Positive",
-                    "[RenewalPeriodMonths] IS NULL OR [RenewalPeriodMonths] > 0");
+                    "\"RenewalPeriodMonths\" IS NULL OR \"RenewalPeriodMonths\" > 0");
                 table.HasCheckConstraint(
                     "CK_Contracts_DateRange",
-                    "[EndsOn] IS NULL OR [EndsOn] >= [StartsOn]");
+                    "\"EndsOn\" IS NULL OR \"EndsOn\" >= \"StartsOn\"");
             });
 
         modelBuilder.Entity<Subscription>()
@@ -177,19 +177,19 @@ public class MiraContext(DbContextOptions<MiraContext> options) : IdentityDbCont
             {
                 table.HasCheckConstraint(
                     "CK_Subscriptions_Price_NonNegative",
-                    "[Price] >= 0");
+                    "\"Price\" >= 0");
                 table.HasCheckConstraint(
                     "CK_Subscriptions_CancellationNoticeDays_NonNegative",
-                    "[CancellationNoticeDays] IS NULL OR [CancellationNoticeDays] >= 0");
+                    "\"CancellationNoticeDays\" IS NULL OR \"CancellationNoticeDays\" >= 0");
                 table.HasCheckConstraint(
                     "CK_Subscriptions_DateRange",
-                    "[StartDate] IS NULL OR [EndDate] IS NULL OR [EndDate] >= [StartDate]");
+                    "\"StartDate\" IS NULL OR \"EndDate\" IS NULL OR \"EndDate\" >= \"StartDate\"");
             });
 
         modelBuilder.Entity<ItemDocument>()
             .ToTable("ItemDocuments", table =>
                 table.HasCheckConstraint(
                     "CK_ItemDocuments_NoSelfReference",
-                    "[ItemId] <> [DocumentId]"));
+                    "\"ItemId\" <> \"DocumentId\""));
     }
 }

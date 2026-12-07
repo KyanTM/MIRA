@@ -69,7 +69,7 @@ public sealed class HostedFrontendTests
             builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
                 new Dictionary<string, string?>
                 {
-                    ["ConnectionStrings:MiraDatabase"] = "Server=unused;Database=unused",
+                    ["ConnectionStrings:MiraDatabase"] = "Host=unused;Database=mira",
                     ["FrontendOrigin"] = "https://localhost"
                 }));
         }

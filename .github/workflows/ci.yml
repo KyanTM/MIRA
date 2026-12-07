@@ -19,6 +19,18 @@ jobs:
     name: .NET tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -26,7 +38,10 @@ jobs:
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
-      - run: dotnet test Mira.slnx --configuration Release
+      - name: Run API tests against PostgreSQL
+        run: dotnet test Mira.slnx --configuration Release
+        env:
+          MIRA_TEST_POSTGRES: Host=127.0.0.1;Username=postgres;Password=local-ci;Database=postgres
 
   frontend:
     name: Angular tests
@@ -59,7 +74,7 @@ jobs:
         run: |
           docker run --detach --name mira-ci --publish 127.0.0.1:10000:10000 \
             --env FrontendOrigin=https://localhost:10000 \
-            --env ConnectionStrings__MiraDatabase='Server=unused;Database=Mira' \
+            --env ConnectionStrings__MiraDatabase='Host=unused;Database=mira' \
             mira:ci
           trap 'docker logs mira-ci; docker rm --force mira-ci >/dev/null' EXIT
           curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 \

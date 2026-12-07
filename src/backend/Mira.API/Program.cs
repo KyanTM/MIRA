@@ -35,8 +35,7 @@ var storageRoot = Path.IsPathRooted(configuredStorageRoot)
     ? configuredStorageRoot
     : Path.Combine(builder.Environment.ContentRootPath, configuredStorageRoot);
 
-builder.Services.AddDbContext<MiraContext>(options =>
-    options.UseSqlServer(connectionString));
+builder.Services.AddDbContext<MiraContext>(options => options.UseNpgsql(connectionString));
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
     {
@@ -189,6 +188,12 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 var app = builder.Build();
+
+if (builder.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<MiraContext>().Database.MigrateAsync();
+}
 
 app.UseExceptionHandler();
 

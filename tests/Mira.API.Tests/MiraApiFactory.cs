@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Mira.Infrastructure.DbContexts;
+using Npgsql;
 
 namespace Mira.API.Tests;
 
@@ -20,17 +21,28 @@ public sealed class MiraApiFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Development");
 
+        var postgres = Environment.GetEnvironmentVariable("MIRA_TEST_POSTGRES");
+        var testConnection = string.IsNullOrWhiteSpace(postgres)
+            ? null
+            : new NpgsqlConnectionStringBuilder(postgres) { Database = _databaseName }.ConnectionString;
+
         builder.ConfigureAppConfiguration((_, configuration) =>
         {
             configuration.AddInMemoryCollection(
                 new Dictionary<string, string?>
                 {
-                    ["ConnectionStrings:MiraDatabase"] = "Server=unused",
+                    ["ConnectionStrings:MiraDatabase"] = testConnection ?? "Host=unused;Database=mira",
+                    ["Database:MigrateOnStartup"] = (testConnection is not null).ToString(),
                     ["FrontendOrigin"] = "https://localhost",
                     ["FileStorage:RootPath"] = _storageRoot,
                     ["DocumentUploads:MaxFileSizeBytes"] = "1048576"
                 });
         });
+
+        if (testConnection is not null)
+        {
+            return;
+        }
 
         builder.ConfigureServices(services =>
         {
